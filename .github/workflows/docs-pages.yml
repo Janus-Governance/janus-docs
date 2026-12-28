@@ -68,6 +68,7 @@ jobs:
             styles.css
           )
           site="$(mktemp -d "$RUNNER_TEMP/janus-docs-pages.XXXXXX")"
+          chmod 0755 "$site"
           for path in "${public_paths[@]}"; do
             entry="$(git ls-tree "$GITHUB_SHA" -- "$path")"
             case "$entry" in
