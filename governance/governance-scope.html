@@ -11,10 +11,7 @@
         font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial,
           "Apple Color Emoji", "Segoe UI Emoji"; line-height: 1.6; }
       .container { max-width: 800px; margin: 0 auto; padding: 56px 20px 64px; }
-      .back { display: inline-block; margin-bottom: 18px; color: #cfcfcf;
-        font-size: 0.98rem; text-decoration: none; }
-      .back:hover, .back:focus { color: #fff; text-decoration: underline;
-        text-underline-offset: 3px; }
+      .back { display: inline-block; margin-bottom: 18px; font-size: 0.98rem; }
       h1 { font-size: 2rem; font-weight: 700; letter-spacing: -0.02em;
         margin: 0 0 18px; text-align: left; }
       h2 { font-size: 1.25rem; font-weight: 650; letter-spacing: -0.01em;
@@ -22,8 +19,20 @@
       h3 { font-size: 1.1rem; font-weight: 650; margin: 18px 0 8px; }
       h4 { font-size: 1.02rem; font-weight: 650; margin: 14px 0 6px; }
       p { margin: 0 0 12px; color: #cfcfcf; }
-      a { color: #fff; text-decoration: none; }
-      a:hover, a:focus { text-decoration: underline; text-underline-offset: 3px; }
+      a[href] {
+        color: #ff6a00;
+        text-decoration: underline;
+        text-underline-offset: .18em;
+      }
+
+      a[href] code {
+        color: inherit;
+      }
+
+      a[href]:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 3px;
+      }
       ul, ol { margin: 0 0 14px; padding-left: 22px; color: #cfcfcf; }
       li { margin: 6px 0; }
       code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
