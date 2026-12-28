@@ -1,0 +1,123 @@
+name: Docs Pages (manual)
+
+'on':
+  workflow_dispatch:
+    inputs:
+      expected_commit:
+        description: Full SHA of the reviewed main commit
+        required: true
+        type: string
+      publish:
+        description: Publish the verified artifact to docs.janusgovernance.org
+        required: false
+        default: false
+        type: boolean
+
+permissions: {}
+
+jobs:
+  build:
+    if: ${{ github.repository == 'Janus-Governance/janus-docs' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      artifact_name: ${{ steps.package.outputs.artifact_name }}
+    steps:
+      - name: Confirm the reviewed commit
+        shell: bash
+        env:
+          EXPECTED_COMMIT: ${{ inputs.expected_commit }}
+        run: |
+          if [[ ! "$EXPECTED_COMMIT" =~ ^[0-9a-f]{40}$ || "$EXPECTED_COMMIT" != "$GITHUB_SHA" ]]; then
+            echo "::error::Enter the full SHA of the reviewed main commit."
+            exit 1
+          fi
+
+      - name: Check out the reviewed commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Package the public Docs files
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+
+          public_paths=(
+            LICENSE
+            README.md
+            architecture/governance-event-structure.html
+            architecture/janus-stack.html
+            architecture/rebuild-model.html
+            demo-run.html
+            glossary.html
+            governance/governance-pipeline.html
+            governance/governance-scope.html
+            index.html
+            janus-explained.html
+            omission-principle.html
+            roadmap.html
+            robots.txt
+            runtime-model.html
+            sitemap.xml
+            styles.css
+          )
+          site="$(mktemp -d "$RUNNER_TEMP/janus-docs-pages.XXXXXX")"
+          chmod 0755 "$site"
+          for path in "${public_paths[@]}"; do
+            entry="$(git ls-tree "$GITHUB_SHA" -- "$path")"
+            case "$entry" in
+              '100644 blob '*|'100755 blob '*) ;;
+              *) echo "::error::Expected a regular file at $path."; exit 1 ;;
+            esac
+            mkdir -p "$(dirname "$site/$path")"
+            git cat-file blob "$GITHUB_SHA:$path" > "$site/$path"
+            test -s "$site/$path"
+          done
+          printf 'site=%s\nartifact_name=janus-docs-pages-%s-%s\n' \
+            "$site" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the verified site
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ${{ steps.package.outputs.site }}
+          name: ${{ steps.package.outputs.artifact_name }}
+
+  deploy:
+    if: ${{ inputs.publish == true && github.repository == 'Janus-Governance/janus-docs' && github.ref == 'refs/heads/main' && needs.build.result == 'success' }}
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+      pages: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Confirm the reviewed commit is still on main
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          current_main="$(gh api --method GET "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')"
+          if [[ "$current_main" != "$GITHUB_SHA" ]]; then
+            echo "::error::The tip of main differs from the reviewed commit."
+            exit 1
+          fi
+
+      - name: Deploy the verified Pages artifact
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact_name }}
