@@ -50,15 +50,25 @@
         color: #cfcfcf;
       }
 
-      a {
-        color: #fff;
-        text-decoration: none;
+      a[href] {
+        color: #ff6a00;
+        text-decoration: underline;
+        text-underline-offset: .18em;
       }
 
-      a:hover,
-      a:focus {
-        text-decoration: underline;
-        text-underline-offset: 3px;
+      a[href] code {
+        color: inherit;
+      }
+
+      @media (hover: hover) {
+        a[href]:hover {
+          text-decoration-thickness: .14em;
+        }
+      }
+
+      a[href]:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 3px;
       }
 
       ul {
